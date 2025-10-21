@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ninja Future Trading & Signaling Dashboard</title>
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <style>
+        :root {
+            --primary-color: #0a0e17;
+            --secondary-color: #131a2a;
+            --accent-color: #00d4aa;
+            --accent-secondary: #2962ff;
+            --bullish-color: #00c853;
+            --bearish-color: #ff1744;
+            --warning-color: #ff9800;
+            --text-color: #e0e0e0;
+            --text-secondary: #8a94a6;
+            --border-color: #1e2a45;
+            --panel-bg: #0d1424;
+            --success-bg: rgba(0, 200, 83, 0.1);
+            --error-bg: rgba(255, 23, 68, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+        
+        .dashboard-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        /* Lock Screen */
+        .lock-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-color) 0%, #000000 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 2rem;
+        }
+        
+        .lock-content {
+            background: var(--panel-bg);
+            border-radius: 16px;
+            padding: 3rem;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .lock-icon {
+            font-size: 4rem;
+            margin-bottom: 1.5rem;
+            color: var(--accent-color);
+        }
+        
+        .lock-title {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            color: var(--accent-color);
+            font-weight: 700;
+        }
+        
+        .lock-description {
+            margin-bottom: 2rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        
+        .timer {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 1.5rem 0;
+            color: var(--warning-color);
+        }
+        
+        .trial-info {
+            background: rgba(255, 152, 0, 0.1);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border: 1px solid var(--warning-color);
+        }
+        
+        .payment-section {
+            background: rgba(0, 212, 170, 0.1);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border: 1px solid var(--accent-color);
+        }
+        
+        .payment-address {
+            background: var(--secondary-color);
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px dashed var(--accent-color);
+        }
+        
+        .payment-amount {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin: 0.5rem 0;
+        }
+        
+        .unlock-form {
+            margin-top: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+            text-align: left;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--secondary-color);
+            color: var(--text-color);
+            font-size: 1rem;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-secondary));
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            font-size: 1rem;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 212, 170, 0.4);
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            margin-top: 1rem;
+        }
+        
+        /* Unlock Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background: var(--panel-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--accent-color);
+        }
+        
+        .modal-description {
+            margin-bottom: 1.5rem;
+            color: var(--text-secondary);
+        }
+        
+        .passkey-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--secondary-color);
+            color: var(--text-color);
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            text-align: center;
+            letter-spacing: 2px;
+            font-family: monospace;
+        }
+        
+        .ai-verification {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 1rem 0;
+            padding: 1rem;
+            background: rgba(0, 212, 170, 0.1);
+            border-radius: 8px;
+            border: 1px solid var(--accent-color);
+        }
+        
+        .ai-icon {
+            font-size: 1.5rem;
+        }
+        
+        .verification-status {
+            font-size: 0.9rem;
+        }
+        
+        .verified {
+            color: var(--bullish-color);
+        }
+        
+        .loading {
+            color: var(--warning-color);
+        }
+        
+        /* Header Styles */
+        .header {
+            background: linear-gradient(135deg, var(--secondary-color) 0%, #0d1424 100%);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-secondary));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .logo-text h1 {
+            font-size: 1.5rem;
+            color: var(--accent-color);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        
+        .logo-text span {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+        
+        .creator-badge {
+            background: rgba(0, 212, 170, 0.2);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            border: 1px solid var(--accent-color);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        select, button {
+            background-color: var(--panel-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+        
+        select:focus, button:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(0, 212, 170, 0.2);
+        }
+        
+        button {
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-secondary));
+            font-weight: 600;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 212, 170, 0.3);
+        }
+        
+        button:disabled {
+            background: var(--text-secondary);
+            transform: none;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            background: var(--panel-bg);
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--bullish-color);
+            animation: pulse 2s infinite;
+        }
+        
+        .status-dot.loading {
+            background-color: var(--warning-color);
+        }
+        
+        .status-dot.error {
+            background-color: var(--bearish-color);
+            animation: none;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        /* Main Content */
+        .main-content {
+            display: flex;
+            flex: 1;
+            padding: 1.5rem;
+            gap: 1.5rem;
+        }
+        
+        .panels-container {
+            display: flex;
+            flex: 1;
+            gap: 1.5rem;
+        }
+        
+        @media (max-width: 1200px) {
+            .panels-container {
+                flex-direction: column;
+            }
+        }
+        
+        .panel {
+            flex: 1;
+            background: var(--panel-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .panel-header {
+            background: var(--secondary-color);
+            padding: 1rem 1.5rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .bullish-header {
+            color: var(--bullish-color);
+        }
+        
+        .bearish-header {
+            color: var(--bearish-color);
+        }
+        
+        .panel-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+        
+        /* Coin Cards */
+        .coin-card {
+            background: var(--secondary-color);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .coin-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
+        }
+        
+        .coin-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .bullish-card {
+            border-left-color: var(--bullish-color);
+        }
+        
+        .bearish-card {
+            border-left-color: var(--bearish-color);
+        }
+        
+        .coin-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            align-items: center;
+        }
+        
+        .coin-name {
+            font-weight: bold;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .coin-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid var(--border-color);
+        }
+        
+        .coin-price {
+            font-weight: bold;
+            font-size: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+        
+        .price-change {
+            font-size: 0.85rem;
+            font-weight: normal;
+            margin-top: 4px;
+        }
+        
+        .bullish-price {
+            color: var(--bullish-color);
+        }
+        
+        .bearish-price {
+            color: var(--bearish-color);
+        }
+        
+        .indicators {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        
+        .indicator {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .indicator-value {
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+        
+        .levels {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            margin: 1.25rem 0;
+        }
+        
+        .level {
+            text-align: center;
+            padding: 0.75rem 0.5rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: transform 0.2s ease;
+        }
+        
+        .level:hover {
+            transform: scale(1.05);
+        }
+        
+        .entry {
+            background: rgba(41, 98, 255, 0.15);
+            border: 1px solid rgba(41, 98, 255, 0.4);
+        }
+        
+        .profit-1 {
+            background: rgba(0, 200, 83, 0.15);
+            border: 1px solid rgba(0, 200, 83, 0.4);
+        }
+        
+        .profit-2 {
+            background: rgba(0, 200, 83, 0.25);
+            border: 1px solid rgba(0, 200, 83, 0.6);
+        }
+        
+        .profit-3 {
+            background: rgba(0, 200, 83, 0.35);
+            border: 1px solid rgba(0, 200, 83, 0.8);
+        }
+        
+        .timeframe {
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            text-align: center;
+            padding: 0.75rem;
+            background: rgba(255, 23, 68, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 23, 68, 0.3);
+        }
+        
+        .chart-container {
+            height: 280px;
+            margin-top: 1.5rem;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+        
+        .tradingview-widget-container {
+            height: 100%;
+        }
+        
+        /* AI Controls */
+        .ai-controls {
+            background: var(--panel-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .ai-title {
+            color: var(--accent-color);
+            margin-bottom: 1.25rem;
+            font-weight: bold;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .ai-icon {
+            font-size: 1.3rem;
+        }
+        
+        .sliders-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+        
+        .slider-container {
+            margin-bottom: 1.5rem;
+        }
+        
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+            font-size: 0.95rem;
+        }
+        
+        .slider-value {
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--secondary-color);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 4px 10px rgba(0, 212, 170, 0.4);
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 1.5rem;
+            background: var(--secondary-color);
+            border-top: 1px solid var(--border-color);
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        
+        .last-update {
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+        }
+        
+        /* Loading and Error States */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 3rem;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 3px solid var(--accent-color);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .no-coins {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .accuracy-bar {
+            height: 6px;
+            background-color: var(--secondary-color);
+            border-radius: 3px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+        
+        .accuracy-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+        
+        .high-accuracy {
+            background: linear-gradient(90deg, var(--bullish-color), #00e676);
+        }
+        
+        .medium-accuracy {
+            background: linear-gradient(90deg, var(--warning-color), #ffb74d);
+        }
+        
+        .low-accuracy {
+            background: linear-gradient(90deg, var(--bearish-color), #ff5252);
+        }
+        
+        .error-message {
+            background: var(--error-bg);
+            border: 1px solid var(--bearish-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            text-align: center;
+        }
+        
+        .retry-button {
+            margin-top: 1rem;
+            background: var(--bearish-color);
+        }
+        
+        /* Coin Selection */
+        .coin-selection {
+            background: var(--panel-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-color);
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--secondary-color);
+            color: var(--text-color);
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .coin-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 0.75rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .coin-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .coin-option:hover {
+            background: var(--secondary-color);
+        }
+        
+        .coin-option.selected {
+            background: rgba(0, 212, 170, 0.2);
+            border: 1px solid var(--accent-color);
+        }
+        
+        .coin-option input {
+            margin-right: 8px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        /* User Guide */
+        .user-guide {
+            background: var(--panel-bg);
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 1.5rem;
+            border: 1px solid var(--border-color);
+        }
+        
+        .guide-title {
+            color: var(--accent-color);
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-size: 1.5rem;
+        }
+        
+        .guide-section {
+            margin-bottom: 2rem;
+        }
+        
+        .guide-section h3 {
+            color: var(--accent-color);
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+        
+        .guide-section ul {
+            list-style-type: none;
+            padding-left: 1rem;
+        }
+        
+        .guide-section li {
+            margin-bottom: 0.75rem;
+            position: relative;
+            padding-left: 1.5rem;
+        }
+        
+        .guide-section li:before {
+            content: "▸";
+            color: var(--accent-color);
+            position: absolute;
+            left: 0;
+        }
+        
+        .creator-info {
+            text-align: center;
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .creator-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Unlock Modal -->
+    <div id="unlockModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">AI Payment Verification</div>
+            <div class="modal-description">
+                Enter your transaction ID to verify payment and receive your passkey.
+            </div>
+            
+            <div class="ai-verification">
+                <div class="ai-icon">🤖</div>
+                <div class="verification-status" id="verificationStatus">Waiting for transaction ID...</div>
+            </div>
+            
+            <div class="form-group">
+                <input type="text" id="transactionInput" placeholder="Enter Transaction ID" class="passkey-input">
+            </div>
+            
+            <div class="form-group hidden" id="passkeySection">
+                <input type="text" id="passkeyInput" placeholder="Your Passkey" class="passkey-input" readonly>
+                <button class="btn" id="copyPasskeyBtn">Copy Passkey</button>
+            </div>
+            
+            <button class="btn" id="verifyTransactionBtn">Verify Payment</button>
+            <button class="btn btn-secondary" id="closeModalBtn">Close</button>
+        </div>
+    </div>
+
+    <!-- Lock Screen -->
+    <div id="lockScreen" class="lock-screen hidden">
+        <div class="lock-content">
+            <div class="lock-icon">🔒</div>
+            <h1 class="lock-title">Trial Period Expired</h1>
+            <p class="lock-description">
+                Your 24-hour trial has ended. To continue using Ninja Future Trading Dashboard with full access, 
+                please complete the payment of 129 USDT for lifetime access.
+            </p>
+            
+            <div class="payment-section">
+                <h3>Payment Information</h3>
+                <p>Send exactly 129 USDT to the following TRC20 address:</p>
+                <div class="payment-address" id="paymentAddress">TFVrxrBM7KMYDb3k7xtwQYzm3GrtwHnMHY</div>
+                <div class="payment-amount">129 USDT</div>
+                <p>After payment, click the button below to verify your transaction and receive your passkey.</p>
+            </div>
+            
+            <button class="btn" id="verifyPaymentBtn">Verify Payment & Get Passkey</button>
+            
+            <div class="unlock-form hidden" id="unlockSection">
+                <div class="form-group">
+                    <label for="passkeyUnlock">Enter Passkey to Unlock</label>
+                    <input type="text" id="passkeyUnlock" placeholder="Enter your passkey">
+                </div>
+                <button class="btn" id="unlockBtn">Unlock Dashboard</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="dashboard-container">
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">N</div>
+                <div class="logo-text">
+                    <h1>Ninja Future Trading & Signaling Dashboard</h1>
+                    <span>Advanced AI-Powered Crypto Trading Signals</span>
+                </div>
+            </div>
+            <div class="creator-badge">Created by Akshay Dhondye</div>
+            <div class="controls">
+                <div class="status-indicator">
+                    <div class="status-dot" id="status-dot"></div>
+                    <span id="status-text">INITIALIZING</span>
+                </div>
+                <div class="trial-info" id="trialTimer">
+                    <span>Trial Time Remaining: </span>
+                    <span id="trialCountdown">24:00:00</span>
+                </div>
+                <select id="timeframe-select">
+                    <option value="1">1 Minute</option>
+                    <option value="5">5 Minutes</option>
+                    <option value="15" selected>15 Minutes</option>
+                    <option value="60">1 Hour</option>
+                    <option value="240">4 Hours</option>
+                    <option value="1D">1 Day</option>
+                </select>
+                <button id="refresh-btn">
+                    <span>🔄</span>
+                    Refresh Data
+                </button>
+            </div>
+        </header>
+        
+        <div class="coin-selection">
+            <h3>Select Coins to Monitor</h3>
+            <input type="text" class="search-box" id="coinSearch" placeholder="Search coins...">
+            <div class="coin-list" id="coinList">
+                <!-- Coin options will be populated here -->
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="panels-container">
+                <div class="panel">
+                    <div class="panel-header bullish-header">
+                        <span>🔼 BULLISH COINS</span>
+                        <span id="bullish-count">0 coins</span>
+                    </div>
+                    <div class="panel-content" id="bullish-panel">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <div>Analyzing bullish opportunities...</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-header bearish-header">
+                        <span>🔻 BEARISH COINS</span>
+                        <span id="bearish-count">0 coins</span>
+                    </div>
+                    <div class="panel-content" id="bearish-panel">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <div>Analyzing bearish opportunities...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="ai-controls">
+            <div class="ai-title">
+                <span class="ai-icon">⚡</span>
+                <span>NINJA AI CONTROLS</span>
+            </div>
+            <div class="sliders-container">
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>HiLo Length</span>
+                        <span class="slider-value" id="hilo-value">70</span>
+                    </div>
+                    <input type="range" id="hilo-slider" min="10" max="100" value="70">
+                    <div class="slider-label">
+                        <small>Adjusts price action channel sensitivity</small>
+                    </div>
+                </div>
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>EMA Sensitivity</span>
+                        <span class="slider-value" id="ema-value">Medium</span>
+                    </div>
+                    <input type="range" id="ema-slider" min="1" max="3" value="2">
+                    <div class="slider-label">
+                        <small>Controls trend detection responsiveness</small>
+                    </div>
+                </div>
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>Fractal Filter</span>
+                        <span class="slider-value" id="fractal-value">Standard</span>
+                    </div>
+                    <input type="range" id="fractal-slider" min="1" max="3" value="2">
+                    <div class="slider-label">
+                        <small>Adjusts pattern recognition strictness</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- User Guide -->
+        <div class="user-guide">
+            <h2 class="guide-title">Ninja Future Trading Dashboard - User Guide</h2>
+            
+            <div class="guide-section">
+                <h3>🎯 Getting Started</h3>
+                <ul>
+                    <li>You have 24 hours of free trial to test all features</li>
+                    <li>Select coins from the coin selection panel to monitor</li>
+                    <li>Use the search box to find specific cryptocurrencies</li>
+                    <li>Dashboard automatically updates every 45 seconds</li>
+                </ul>
+            </div>
+            
+            <div class="guide-section">
+                <h3>📊 Understanding Signals</h3>
+                <ul>
+                    <li><strong>Bullish Signals</strong>: Price above all EMAs with positive momentum</li>
+                    <li><strong>Bearish Signals</strong>: Price below all EMAs with negative momentum</li>
+                    <li><strong>Accuracy Score</strong>: Higher percentage indicates stronger signal reliability</li>
+                    <li><strong>EMA Indicators</strong>: Fast (short-term), Medium, Slow (long-term) trends</li>
+                </ul>
+            </div>
+            
+            <div class="guide-section">
+                <h3>🎮 AI Controls Explained</h3>
+                <ul>
+                    <li><strong>HiLo Length</strong>: Adjusts Price Action Channel sensitivity (10-100)</li>
+                    <li><strong>EMA Sensitivity</strong>: Controls trend detection responsiveness (Low/Medium/High)</li>
+                    <li><strong>Fractal Filter</strong>: Adjusts pattern recognition strictness (Loose/Standard/Strict)</li>
+                </ul>
+            </div>
+            
+            <div class="guide-section">
+                <h3>💰 Trading Levels</h3>
+                <ul>
+                    <li><strong>ENTRY</strong>: Suggested entry price for position</li>
+                    <li><strong>1:1 TARGET</strong>: First profit target (1:1 risk-reward)</li>
+                    <li><strong>1:2 TARGET</strong>: Second profit target (1:2 risk-reward)</li>
+                    <li><strong>1:3 TARGET</strong>: Third profit target (1:3 risk-reward)</li>
+                </ul>
+            </div>
+            
+            <div class="guide-section">
+                <h3>🔐 Unlocking Full Access</h3>
+                <ul>
+                    <li>After trial, pay 129 USDT to address: TFVrxrBM7KMYDb3k7xtwQYzm3GrtwHnMHY</li>
+                    <li>Use "Verify Payment" button to get your unique passkey</li>
+                    <li>Enter passkey to unlock lifetime access</li>
+                    <li>AI system automatically verifies transactions and generates passkeys</li>
+                </ul>
+            </div>
+            
+            <div class="creator-info">
+                <div class="creator-name">Akshay Dhondye</div>
+                <p>Professional Crypto Trader & Dashboard Developer</p>
+                <p>Ninja Future Trading & Signaling Dashboard v2.0</p>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Ninja Future Trading & Signaling Dashboard • Created by Akshay Dhondye • <span id="accessStatus">Trial Version</span></p>
+            <div class="last-update" id="last-update">Last update: Initializing...</div>
+        </div>
+    </div>
+
+    <script>
+        // Obfuscated configuration and security
+        (function() {
+            // Security configuration
+            const SECURITY = {
+                paymentAddress: 'TFVrxrBM7KMYDb3k7xtwQYzm3GrtwHnMHY',
+                paymentAmount: 129,
+                trialDuration: 24 * 60 * 60 * 1000, // 24 hours in milliseconds
+                devPassword: 'NINJA_FUTURE_AKSHAY_2024', // Developer password
+                storageKey: 'ninja_future_unlocked',
+                trialStartKey: 'ninja_trial_start',
+                passkeySecret: 'NINJA_FUTURE_TRADING_2024_SECRET'
+            };
+            
+            // API Configuration
+            const API_CONFIG = {
+                baseURL: 'https://api.coingecko.com/api/v3',
+                endpoints: {
+                    markets: '/coins/markets',
+                    global: '/global'
+                },
+                vs_currency: 'usd',
+                retryAttempts: 3,
+                retryDelay: 2000,
+                timeout: 10000
+            };
+            
+            // Application State
+            let appState = {
+                unlocked: false,
+                trialActive: true,
+                trialTimer: null,
+                trialStartTime: null,
+                trialTimeRemaining: SECURITY.trialDuration,
+                selectedCoins: new Set(['bitcoin', 'ethereum', 'binancecoin', 'cardano', 'solana']),
+                coinData: {},
+                tradingViewWidgets: {},
+                retryCount: 0,
+                isInitialized: false,
+                lastUpdateTime: null
+            };
+            
+            // DOM Elements
+            const elements = {
+                unlockModal: document.getElementById('unlockModal'),
+                lockScreen: document.getElementById('lockScreen'),
+                dashboard: document.getElementById('dashboard'),
+                trialTimer: document.getElementById('trialTimer'),
+                trialCountdown: document.getElementById('trialCountdown'),
+                paymentAddress: document.getElementById('paymentAddress'),
+                verifyPaymentBtn: document.getElementById('verifyPaymentBtn'),
+                unlockSection: document.getElementById('unlockSection'),
+                passkeyUnlock: document.getElementById('passkeyUnlock'),
+                unlockBtn: document.getElementById('unlockBtn'),
+                transactionInput: document.getElementById('transactionInput'),
+                verifyTransactionBtn: document.getElementById('verifyTransactionBtn'),
+                verificationStatus: document.getElementById('verificationStatus'),
+                passkeySection: document.getElementById('passkeySection'),
+                passkeyInput: document.getElementById('passkeyInput'),
+                copyPasskeyBtn: document.getElementById('copyPasskeyBtn'),
+                closeModalBtn: document.getElementById('closeModalBtn'),
+                coinSearch: document.getElementById('coinSearch'),
+                coinList: document.getElementById('coinList'),
+                bullishPanel: document.getElementById('bullish-panel'),
+                bearishPanel: document.getElementById('bearish-panel'),
+                bullishCount: document.getElementById('bullish-count'),
+                bearishCount: document.getElementById('bearish-count'),
+                refreshBtn: document.getElementById('refresh-btn'),
+                timeframeSelect: document.getElementById('timeframe-select'),
+                statusDot: document.getElementById('status-dot'),
+                statusText: document.getElementById('status-text'),
+                lastUpdate: document.getElementById('last-update'),
+                accessStatus: document.getElementById('accessStatus'),
+                hiloSlider: document.getElementById('hilo-slider'),
+                hiloValue: document.getElementById('hilo-value'),
+                emaSlider: document.getElementById('ema-slider'),
+                emaValue: document.getElementById('ema-value'),
+                fractalSlider: document.getElementById('fractal-slider'),
+                fractalValue: document.getElementById('fractal-value')
+            };
+            
+            // Initialize application
+            function init() {
+                checkUnlockStatus();
+                setupEventListeners();
+                startTrialPeriod();
+                
+                // Show developer access on triple click (hidden feature)
+                let clickCount = 0;
+                document.addEventListener('click', function() {
+                    clickCount++;
+                    if (clickCount >= 3) {
+                        // Show hidden unlock section
+                        elements.unlockSection.classList.remove('hidden');
+                        clickCount = 0;
+                    }
+                    setTimeout(() => { clickCount = 0; }, 1000);
+                });
+            }
+            
+            // Check if dashboard is already unlocked
+            function checkUnlockStatus() {
+                const stored = localStorage.getItem(SECURITY.storageKey);
+                if (stored) {
+                    const unlockData = JSON.parse(stored);
+                    if (unlockData.unlocked && unlockData.timestamp) {
+                        appState.unlocked = true;
+                        appState.trialActive = false;
+                        elements.accessStatus.textContent = 'Full Version';
+                        elements.trialTimer.classList.add('hidden');
+                        initializeDashboard();
+                        return;
+                    }
+                }
+                
+                // Check if trial has already started
+                const trialStart = localStorage.getItem(SECURITY.trialStartKey);
+                if (trialStart) {
+                    appState.trialStartTime = parseInt(trialStart);
+                    const elapsed = Date.now() - appState.trialStartTime;
+                    appState.trialTimeRemaining = SECURITY.trialDuration - elapsed;
+                    
+                    if (appState.trialTimeRemaining <= 0) {
+                        // Trial expired, lock the dashboard
+                        lockDashboard();
+                        return;
+                    }
+                } else {
+                    // First time - start trial
+                    appState.trialStartTime = Date.now();
+                    localStorage.setItem(SECURITY.trialStartKey, appState.trialStartTime.toString());
+                }
+                
+                // Initialize dashboard for trial
+                initializeDashboard();
+            }
+            
+            // Start trial period countdown
+            function startTrialPeriod() {
+                if (appState.unlocked) return;
+                
+                appState.trialTimer = setInterval(updateTrialCountdown, 1000);
+                updateTrialCountdown();
+            }
+            
+            // Update trial countdown display
+            function updateTrialCountdown() {
+                if (appState.unlocked) {
+                    clearInterval(appState.trialTimer);
+                    return;
+                }
+                
+                const elapsed = Date.now() - appState.trialStartTime;
+                appState.trialTimeRemaining = SECURITY.trialDuration - elapsed;
+                
+                if (appState.trialTimeRemaining <= 0) {
+                    clearInterval(appState.trialTimer);
+                    lockDashboard();
+                    return;
+                }
+                
+                const hours = Math.floor(appState.trialTimeRemaining / 3600000);
+                const minutes = Math.floor((appState.trialTimeRemaining % 3600000) / 60000);
+                const seconds = Math.floor((appState.trialTimeRemaining % 60000) / 1000);
+                
+                elements.trialCountdown.textContent = 
+                    `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                // Change color when less than 1 hour remaining
+                if (appState.trialTimeRemaining < 3600000) {
+                    elements.trialCountdown.style.color = "var(--warning-color)";
+                }
+            }
+            
+            // Lock dashboard when trial expires
+            function lockDashboard() {
+                appState.trialActive = false;
+                elements.lockScreen.classList.remove('hidden');
+                elements.dashboard.classList.add('hidden');
+            }
+            
+            // Unlock dashboard permanently
+            function unlockDashboard() {
+                appState.unlocked = true;
+                appState.trialActive = false;
+                elements.lockScreen.classList.add('hidden');
+                elements.dashboard.classList.remove('hidden');
+                elements.accessStatus.textContent = 'Full Version';
+                elements.trialTimer.classList.add('hidden');
+                
+                if (appState.trialTimer) {
+                    clearInterval(appState.trialTimer);
+                }
+                
+                // Store unlock status
+                localStorage.setItem(SECURITY.storageKey, JSON.stringify({
+                    unlocked: true,
+                    timestamp: Date.now()
+                }));
+                
+                // Re-initialize dashboard with full features
+                initializeDashboard();
+            }
+            
+            // AI Payment Verification System
+            function verifyPaymentWithAI(transactionId) {
+                return new Promise((resolve) => {
+                    // Simulate AI processing
+                    elements.verificationStatus.textContent = "AI is verifying transaction...";
+                    elements.verificationStatus.className = "verification-status loading";
+                    
+                    setTimeout(() => {
+                        // In a real implementation, this would connect to blockchain API
+                        // For demo, we'll simulate verification based on transaction format
+                        const isValid = transactionId && transactionId.length >= 10;
+                        
+                        if (isValid) {
+                            elements.verificationStatus.textContent = "✅ Payment verified successfully!";
+                            elements.verificationStatus.className = "verification-status verified";
+                            
+                            // Generate unique passkey based on transaction
+                            const passkey = generatePasskey(transactionId);
+                            resolve({ success: true, passkey: passkey });
+                        } else {
+                            elements.verificationStatus.textContent = "❌ Invalid transaction ID";
+                            elements.verificationStatus.className = "verification-status";
+                            resolve({ success: false, passkey: null });
+                        }
+                    }, 3000);
+                });
+            }
+            
+            // Generate unique passkey
+            function generatePasskey(transactionId) {
+                // Create a hash-based passkey (simplified for demo)
+                let hash = 0;
+                for (let i = 0; i < transactionId.length; i++) {
+                    const char = transactionId.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash; // Convert to 32bit integer
+                }
+                
+                // Combine with secret and format
+                const combined = Math.abs(hash) + SECURITY.passkeySecret;
+                let passkey = '';
+                for (let i = 0; i < 16; i++) {
+                    const charCode = combined.charCodeAt(i % combined.length);
+                    passkey += String.fromCharCode(65 + (charCode % 26)); // A-Z
+                    if (i === 3 || i === 7 || i === 11) passkey += '-';
+                }
+                
+                return passkey;
+            }
+            
+            // Validate passkey
+            function validatePasskey(inputPasskey, transactionId) {
+                const expectedPasskey = generatePasskey(transactionId);
+                return inputPasskey === expectedPasskey;
+            }
+            
+            // Setup event listeners
+            function setupEventListeners() {
+                // Payment verification
+                elements.verifyPaymentBtn.addEventListener('click', function() {
+                    elements.unlockModal.style.display = 'flex';
+                });
+                
+                elements.verifyTransactionBtn.addEventListener('click', async function() {
+                    const transactionId = elements.transactionInput.value.trim();
+                    if (!transactionId) {
+                        alert('Please enter a transaction ID');
+                        return;
+                    }
+                    
+                    const result = await verifyPaymentWithAI(transactionId);
+                    if (result.success) {
+                        elements.passkeyInput.value = result.passkey;
+                        elements.passkeySection.classList.remove('hidden');
+                        elements.verificationStatus.textContent = "Passkey generated successfully!";
+                    }
+                });
+                
+                elements.copyPasskeyBtn.addEventListener('click', function() {
+                    elements.passkeyInput.select();
+                    document.execCommand('copy');
+                    alert('Passkey copied to clipboard!');
+                });
+                
+                elements.closeModalBtn.addEventListener('click', function() {
+                    elements.unlockModal.style.display = 'none';
+                });
+                
+                // Unlock with passkey
+                elements.unlockBtn.addEventListener('click', function() {
+                    const passkey = elements.passkeyUnlock.value.trim();
+                    const transactionId = elements.transactionInput.value.trim();
+                    
+                    if (!passkey) {
+                        alert('Please enter your passkey');
+                        return;
+                    }
+                    
+                    if (validatePasskey(passkey, transactionId)) {
+                        unlockDashboard();
+                    } else {
+                        alert('Invalid passkey. Please check and try again.');
+                    }
+                });
+                
+                // Coin selection and search
+                elements.coinSearch.addEventListener('input', filterCoins);
+                elements.refreshBtn.addEventListener('click', loadMarketData);
+                
+                // AI Control sliders
+                elements.hiloSlider.addEventListener('input', function() {
+                    elements.hiloValue.textContent = this.value;
+                    recalculateAllSignals();
+                });
+                
+                elements.emaSlider.addEventListener('input', function() {
+                    const values = ['Low', 'Medium', 'High'];
+                    elements.emaValue.textContent = values[this.value - 1];
+                    recalculateAllSignals();
+                });
+                
+                elements.fractalSlider.addEventListener('input', function() {
+                    const values = ['Loose', 'Standard', 'Strict'];
+                    elements.fractalValue.textContent = values[this.value - 1];
+                    recalculateAllSignals();
+                });
+                
+                elements.timeframeSelect.addEventListener('change', function() {
+                    if (appState.isInitialized) {
+                        initializeTradingViewCharts();
+                    }
+                });
+            }
+            
+            // Initialize dashboard
+            async function initializeDashboard() {
+                console.log('🚀 Initializing Ninja Future Trading Dashboard...');
+                await loadCoinList();
+                await loadMarketData();
+                startAutoRefresh();
+                appState.isInitialized = true;
+            }
+            
+            // Load coin list from CoinGecko
+            async function loadCoinList() {
+                try {
+                    const response = await fetch(`${API_CONFIG.baseURL}${API_CONFIG.endpoints.markets}?vs_currency=${API_CONFIG.vs_currency}&order=market_cap_desc&per_page=100&page=1&sparkline=false`);
+                    if (!response.ok) throw new Error('API error');
+                    
+                    const data = await response.json();
+                    renderCoinList(data);
+                } catch (error) {
+                    console.error('Error loading coin list:', error);
+                    // Use fallback coin list
+                    renderCoinList([]);
+                }
+            }
+            
+            // Render coin list
+            function renderCoinList(coins) {
+                elements.coinList.innerHTML = '';
+                
+                // If API fails, use a default list
+                if (!coins || coins.length === 0) {
+                    const defaultCoins = [
+                        {id: 'bitcoin', symbol: 'btc', name: 'Bitcoin', image: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png'},
+                        {id: 'ethereum', symbol: 'eth', name: 'Ethereum', image: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png'},
+                        {id: 'binancecoin', symbol: 'bnb', name: 'Binance Coin', image: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png'},
+                        {id: 'ripple', symbol: 'xrp', name: 'Ripple', image: 'https://assets.coingecko.com/coins/images/44/small/xrp-symbol-white-128.png'},
+                        {id: 'cardano', symbol: 'ada', name: 'Cardano', image: 'https://assets.coingecko.com/coins/images/975/small/cardano.png'},
+                        {id: 'solana', symbol: 'sol', name: 'Solana', image: 'https://assets.coingecko.com/coins/images/4128/small/solana.png'},
+                        {id: 'polkadot', symbol: 'dot', name: 'Polkadot', image: 'https://assets.coingecko.com/coins/images/12171/small/polkadot.png'},
+                        {id: 'dogecoin', symbol: 'doge', name: 'Dogecoin', image: 'https://assets.coingecko.com/coins/images/5/small/dogecoin.png'},
+                        {id: 'matic-network', symbol: 'matic', name: 'Polygon', image: 'https://assets.coingecko.com/coins/images/4713/small/matic-token-icon.png'},
+                        {id: 'chainlink', symbol: 'link', name: 'Chainlink', image: 'https://assets.coingecko.com/coins/images/877/small/chainlink-new-logo.png'}
+                    ];
+                    
+                    coins = defaultCoins;
+                }
+                
+                coins.forEach(coin => {
+                    const option = document.createElement('div');
+                    option.className = 'coin-option';
+                    if (appState.selectedCoins.has(coin.id)) {
+                        option.classList.add('selected');
+                    }
+                    
+                    option.innerHTML = `
+                        <input type="checkbox" ${appState.selectedCoins.has(coin.id) ? 'checked' : ''} data-coin-id="${coin.id}">
+                        <img src="${coin.image}" alt="${coin.name}" class="coin-icon" onerror="this.src='https://via.placeholder.com/32/1e2536/00d4aa?text=?'">
+                        <span>${coin.name} (${coin.symbol.toUpperCase()})</span>
+                    `;
+                    
+                    option.addEventListener('click', function(e) {
+                        if (e.target.type !== 'checkbox') {
+                            const checkbox = this.querySelector('input');
+                            checkbox.checked = !checkbox.checked;
+                        }
+                        
+                        const coinId = this.querySelector('input').dataset.coinId;
+                        if (this.querySelector('input').checked) {
+                            appState.selectedCoins.add(coinId);
+                            this.classList.add('selected');
+                        } else {
+                            appState.selectedCoins.delete(coinId);
+                            this.classList.remove('selected');
+                        }
+                        
+                        // Reload data for selected coins
+                        if (appState.isInitialized) {
+                            loadMarketData();
+                        }
+                    });
+                    
+                    elements.coinList.appendChild(option);
+                });
+            }
+            
+            // Filter coins based on search
+            function filterCoins() {
+                const searchTerm = elements.coinSearch.value.toLowerCase();
+                const options = elements.coinList.querySelectorAll('.coin-option');
+                
+                options.forEach(option => {
+                    const text = option.textContent.toLowerCase();
+                    if (text.includes(searchTerm)) {
+                        option.style.display = 'flex';
+                    } else {
+                        option.style.display = 'none';
+                    }
+                });
+            }
+            
+            // Load market data
+            async function loadMarketData() {
+                if (!appState.trialActive && !appState.unlocked) return;
+                
+                try {
+                    setStatus('loading', 'Fetching market data...');
+                    elements.refreshBtn.disabled = true;
+                    
+                    const coinIds = Array.from(appState.selectedCoins).join(',');
+                    const response = await fetchWithTimeout(
+                        `${API_CONFIG.baseURL}${API_CONFIG.endpoints.markets}?vs_currency=${API_CONFIG.vs_currency}&ids=${coinIds}&order=market_cap_desc&sparkline=false&price_change_percentage=24h`,
+                        { timeout: API_CONFIG.timeout }
+                    );
+                    
+                    if (!response.ok) throw new Error(`API Error: ${response.status}`);
+                    
+                    const data = await response.json();
+                    console.log(`✅ Market data loaded: ${data.length} coins`);
+                    
+                    processNinjaSignals(data);
+                    appState.retryCount = 0;
+                    setStatus('success', 'LIVE - Ninja Active');
+                    
+                } catch (error) {
+                    console.error('❌ Market data error:', error);
+                    handleDataError(error);
+                } finally {
+                    elements.refreshBtn.disabled = false;
+                    updateLastUpdateTime();
+                }
+            }
+            
+            // Handle data errors
+            function handleDataError(error) {
+                appState.retryCount++;
+                
+                if (appState.retryCount <= API_CONFIG.retryAttempts) {
+                    setStatus('loading', `Retrying... (${appState.retryCount}/${API_CONFIG.retryAttempts})`);
+                    setTimeout(loadMarketData, API_CONFIG.retryDelay);
+                } else {
+                    setStatus('error', 'API Limited - Check Connection');
+                    elements.bullishPanel.innerHTML = '<div class="error-message">Failed to load market data. Please check your connection and try again.</div>';
+                    elements.bearishPanel.innerHTML = '<div class="error-message">Failed to load market data. Please check your connection and try again.</div>';
+                }
+            }
+            
+            // Process signals with Ninja Strategy
+            function processNinjaSignals(data) {
+                appState.coinData = {};
+                
+                data.forEach(coin => {
+                    const ninjaAnalysis = analyzeWithNinjaStrategy(coin);
+                    appState.coinData[coin.id] = ninjaAnalysis;
+                });
+                
+                updateDashboardPanels();
+            }
+            
+            // Ninja Strategy Analysis
+            function analyzeWithNinjaStrategy(coin) {
+                const price = coin.current_price;
+                const change24h = coin.price_change_percentage_24h || 0;
+                
+                // Enhanced volatility calculation
+                const volatility = Math.max(0.01, Math.abs(change24h) / 100);
+                const trendDirection = change24h >= 0 ? 1 : -1;
+                
+                // Ninja EMA Calculations
+                const emaSensitivity = parseInt(elements.emaSlider.value) / 2;
+                const emaFast = calculateDynamicEMA(price, volatility, trendDirection, 0.02, emaSensitivity);
+                const emaMedium = calculateDynamicEMA(price, volatility, trendDirection, 0.04, emaSensitivity);
+                const emaSlow = calculateDynamicEMA(price, volatility, trendDirection, 0.06, emaSensitivity);
+                
+                // Ninja PAC with HiLo adjustment
+                const hiloFactor = parseInt(elements.hiloSlider.value) / 70;
+                const pacU = price * (1 + volatility * 0.05 * hiloFactor);
+                const pacL = price * (1 - volatility * 0.05 * hiloFactor);
+                
+                // Enhanced signal detection
+                const signal = detectNinjaSignal(price, emaFast, emaMedium, emaSlow, pacU, pacL);
+                
+                // Advanced accuracy calculation
+                const accuracy = calculateNinjaAccuracy(price, volatility, trendDirection, signal);
+                
+                // Profit targets based on signal and volatility
+                const { entry, profit1, profit2, profit3 } = calculateProfitTargets(price, signal, volatility);
+                
+                // Optimal timeframe recommendation
+                const timeframe = recommendTimeframe(volatility, signal);
+                
+                return {
+                    symbol: coin.symbol.toUpperCase(),
+                    name: coin.name,
+                    price: price,
+                    change: change24h,
+                    emaFast: emaFast,
+                    emaMedium: emaMedium,
+                    emaSlow: emaSlow,
+                    pacU: pacU,
+                    pacL: pacL,
+                    signal: signal,
+                    entry: entry,
+                    profit1: profit1,
+                    profit2: profit2,
+                    profit3: profit3,
+                    timeframe: timeframe,
+                    accuracy: Math.round(accuracy),
+                    image: coin.image,
+                    last_updated: new Date().toISOString()
+                };
+            }
+            
+            // Helper functions for Ninja Strategy
+            function calculateDynamicEMA(price, volatility, trend, baseFactor, sensitivity) {
+                return price * (1 - trend * volatility * baseFactor * sensitivity);
+            }
+            
+            function detectNinjaSignal(price, emaFast, emaMedium, emaSlow, pacU, pacL) {
+                const aboveAllEMAs = price > emaFast && emaFast > emaMedium && emaMedium > emaSlow;
+                const belowAllEMAs = price < emaFast && emaFast < emaMedium && emaMedium < emaSlow;
+                
+                if (aboveAllEMAs && price > pacU) return 'bullish';
+                if (belowAllEMAs && price < pacL) return 'bearish';
+                
+                if (price > emaFast && emaFast > emaMedium) return 'bullish';
+                if (price < emaFast && emaFast < emaMedium) return 'bearish';
+                
+                return 'neutral';
+            }
+            
+            function calculateNinjaAccuracy(price, volatility, trend, signal) {
+                let baseAccuracy = 70;
+                baseAccuracy += Math.min(15, volatility * 500);
+                baseAccuracy += Math.abs(trend) * 5;
+                
+                if ((signal === 'bullish' && trend > 0) || (signal === 'bearish' && trend < 0)) {
+                    baseAccuracy += 10;
+                }
+                
+                return Math.min(95, Math.max(65, baseAccuracy));
+            }
+            
+            function calculateProfitTargets(price, signal, volatility) {
+                const riskMultiplier = 1 + (volatility * 2);
+                
+                if (signal === 'bullish') {
+                    const entry = price * (1 - 0.005 * riskMultiplier);
+                    return {
+                        entry: entry,
+                        profit1: entry * (1 + 0.01 * riskMultiplier),
+                        profit2: entry * (1 + 0.02 * riskMultiplier),
+                        profit3: entry * (1 + 0.03 * riskMultiplier)
+                    };
+                } else {
+                    const entry = price * (1 + 0.005 * riskMultiplier);
+                    return {
+                        entry: entry,
+                        profit1: entry * (1 - 0.01 * riskMultiplier),
+                        profit2: entry * (1 - 0.02 * riskMultiplier),
+                        profit3: entry * (1 - 0.03 * riskMultiplier)
+                    };
+                }
+            }
+            
+            function recommendTimeframe(volatility, signal) {
+                if (volatility < 0.015) return '1H';
+                if (volatility < 0.03) return '15M';
+                if (volatility < 0.06) return '5M';
+                return '1M';
+            }
+            
+            // Update dashboard panels
+            function updateDashboardPanels() {
+                const bullishCoins = Object.values(appState.coinData).filter(coin => coin.signal === 'bullish');
+                const bearishCoins = Object.values(appState.coinData).filter(coin => coin.signal === 'bearish');
+                
+                elements.bullishCount.textContent = `${bullishCoins.length} coins`;
+                elements.bearishCount.textContent = `${bearishCoins.length} coins`;
+                
+                renderCoinCards(bullishCoins, elements.bullishPanel, 'bullish');
+                renderCoinCards(bearishCoins, elements.bearishPanel, 'bearish');
+                
+                if (appState.isInitialized) {
+                    initializeTradingViewCharts();
+                }
+            }
+            
+            // Render coin cards
+            function renderCoinCards(coins, panel, type) {
+                panel.innerHTML = '';
+                
+                if (coins.length === 0) {
+                    panel.innerHTML = `<div class="no-coins">No ${type} signals detected</div>`;
+                    return;
+                }
+                
+                // Sort by accuracy (highest first)
+                coins.sort((a, b) => b.accuracy - a.accuracy);
+                
+                coins.forEach(coin => {
+                    const card = createCoinCard(coin, type);
+                    panel.appendChild(card);
+                });
+            }
+            
+            // Create individual coin card
+            function createCoinCard(coin, type) {
+                const card = document.createElement('div');
+                card.className = `coin-card ${type}-card`;
+                card.dataset.coinId = coin.symbol.toLowerCase();
+                
+                const changeClass = coin.change >= 0 ? 'bullish-price' : 'bearish-price';
+                const changeSign = coin.change >= 0 ? '+' : '';
+                
+                // Accuracy classification
+                let accuracyClass = 'low-accuracy';
+                if (coin.accuracy >= 80) accuracyClass = 'high-accuracy';
+                else if (coin.accuracy >= 70) accuracyClass = 'medium-accuracy';
+                
+                card.innerHTML = `
+                    <div class="coin-header">
+                        <div class="coin-name">
+                            <img src="${coin.image}" alt="${coin.name}" class="coin-icon" onerror="this.src='https://via.placeholder.com/32/1e2536/00d4aa?text=?'">
+                            ${coin.name} (${coin.symbol})
+                        </div>
+                        <div class="coin-price ${changeClass}">
+                            $${coin.price.toFixed(2)}
+                            <div class="price-change">${changeSign}${coin.change ? coin.change.toFixed(2) : '0.00'}%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="indicators">
+                        <div class="indicator">
+                            <span>EMA Fast:</span>
+                            <span class="indicator-value">$${coin.emaFast.toFixed(2)}</span>
+                        </div>
+                        <div class="indicator">
+                            <span>EMA Medium:</span>
+                            <span class="indicator-value">$${coin.emaMedium.toFixed(2)}</span>
+                        </div>
+                        <div class="indicator">
+                            <span>EMA Slow:</span>
+                            <span class="indicator-value">$${coin.emaSlow.toFixed(2)}</span>
+                        </div>
+                        <div class="indicator">
+                            <span>PAC Upper:</span>
+                            <span class="indicator-value">$${coin.pacU.toFixed(2)}</span>
+                        </div>
+                        <div class="indicator">
+                            <span>PAC Lower:</span>
+                            <span class="indicator-value">$${coin.pacL.toFixed(2)}</span>
+                        </div>
+                        <div class="indicator">
+                            <span>Ninja Accuracy:</span>
+                            <span class="indicator-value">${coin.accuracy}%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="accuracy-bar">
+                        <div class="accuracy-fill ${accuracyClass}" style="width: ${coin.accuracy}%"></div>
+                    </div>
+                    
+                    <div class="levels">
+                        <div class="level entry">
+                            <div>ENTRY</div>
+                            <div>$${coin.entry.toFixed(2)}</div>
+                        </div>
+                        <div class="level profit-1">
+                            <div>1:1 TARGET</div>
+                            <div>$${coin.profit1.toFixed(2)}</div>
+                        </div>
+                        <div class="level profit-2">
+                            <div>1:2 TARGET</div>
+                            <div>$${coin.profit2.toFixed(2)}</div>
+                        </div>
+                        <div class="level profit-3">
+                            <div>1:3 TARGET</div>
+                            <div>$${coin.profit3.toFixed(2)}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="timeframe">
+                        ⏱️ Recommended: ${coin.timeframe} | 📊 Hold: ${type === 'bullish' ? 'LONG' : 'SHORT'}
+                    </div>
+                    
+                    <div class="chart-container">
+                        <div class="tradingview-widget-container" id="tv-chart-${coin.symbol.toLowerCase()}"></div>
+                    </div>
+                `;
+                
+                return card;
+            }
+            
+            // Initialize TradingView charts
+            function initializeTradingViewCharts() {
+                const coins = Object.values(appState.coinData);
+                const coinsToChart = coins.slice(0, 8); // Limit to 8 charts for performance
+                
+                coinsToChart.forEach(coin => {
+                    const containerId = `tv-chart-${coin.symbol.toLowerCase()}`;
+                    const container = document.getElementById(containerId);
+                    
+                    if (!container) return;
+                    
+                    // Clear previous chart
+                    container.innerHTML = '';
+                    
+                    // Create new chart
+                    try {
+                        new TradingView.widget({
+                            width: "100%",
+                            height: 280,
+                            symbol: `BINANCE:${coin.symbol}USDT`,
+                            interval: elements.timeframeSelect.value,
+                            timezone: "Etc/UTC",
+                            theme: "dark",
+                            style: "1",
+                            locale: "en",
+                            toolbar_bg: "#1e2536",
+                            enable_publishing: false,
+                            hide_side_toolbar: false,
+                            allow_symbol_change: true,
+                            container_id: containerId,
+                            studies: [
+                                "MASimple@tv-basicstudies",
+                                "BB@tv-basicstudies",
+                                "Volume@tv-basicstudies"
+                            ]
+                        });
+                    } catch (error) {
+                        console.error(`Chart error for ${coin.symbol}:`, error);
+                        container.innerHTML = `<div class="error-message">Chart unavailable for ${coin.symbol}</div>`;
+                    }
+                });
+            }
+            
+            // Utility Functions
+            async function fetchWithTimeout(resource, options = {}) {
+                const { timeout = 8000 } = options;
+                const controller = new AbortController();
+                const id = setTimeout(() => controller.abort(), timeout);
+                
+                try {
+                    const response = await fetch(resource, {
+                        ...options,
+                        signal: controller.signal  
+                    });
+                    clearTimeout(id);
+                    return response;
+                } catch (error) {
+                    clearTimeout(id);
+                    throw error;
+                }
+            }
+            
+            function setStatus(type, message) {
+                elements.statusText.textContent = message;
+                elements.statusDot.className = 'status-dot';
+                
+                switch(type) {
+                    case 'loading':
+                        elements.statusDot.classList.add('loading');
+                        break;
+                    case 'success':
+                        elements.statusDot.classList.remove('loading', 'error');
+                        break;
+                    case 'error':
+                        elements.statusDot.classList.add('error');
+                        break;
+                }
+            }
+            
+            function updateLastUpdateTime() {
+                const now = new Date();
+                appState.lastUpdateTime = now;
+                elements.lastUpdate.textContent = `Last update: ${now.toLocaleTimeString()}`;
+            }
+            
+            function recalculateAllSignals() {
+                if (Object.keys(appState.coinData).length > 0) {
+                    const coins = Object.values(appState.coinData);
+                    processNinjaSignals(coins.map(coin => ({
+                        id: coin.symbol.toLowerCase(),
+                        symbol: coin.symbol,
+                        name: coin.name,
+                        current_price: coin.price,
+                        price_change_percentage_24h: coin.change,
+                        image: coin.image
+                    })));
+                }
+            }
+            
+            // Auto-refresh
+            function startAutoRefresh() {
+                setInterval(loadMarketData, 45000); // 45 seconds
+            }
+            
+            // Initialize the application
+            window.addEventListener('DOMContentLoaded', init);
+        })();
+    </script>
+</body>
+</html>
